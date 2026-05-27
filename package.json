@@ -1,0 +1,29 @@
+{
+  "name": "gym-management-system",
+  "version": "1.0.0",
+  "description": "GymFlow - Premium Gym Management SaaS",
+  "private": true,
+  "scripts": {
+    "dev": "docker-compose up",
+    "dev:detached": "docker-compose up -d",
+    "stop": "docker-compose down",
+    "build": "docker-compose build",
+    "rebuild": "docker-compose up --build",
+    "logs": "docker-compose logs -f",
+    "logs:backend": "docker-compose logs -f backend",
+    "logs:frontend": "docker-compose logs -f frontend",
+    "clean": "docker-compose down -v",
+    "local:backend": "cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
+    "local:frontend": "cd frontend && npm run dev",
+    "local:setup": "cd backend && pip install -r requirements.txt && cd ../frontend && npm install"
+  },
+  "keywords": [
+    "gym",
+    "management",
+    "saas",
+    "fitness",
+    "membership"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}

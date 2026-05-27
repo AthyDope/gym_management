@@ -1,0 +1,159 @@
+import os
+from io import BytesIO
+from datetime import datetime
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
+from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from app.models.models import Payment, Member
+from app.services.qr_service import generate_member_qr
+
+def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
+    elements = []
+    
+    styles = getSampleStyleSheet()
+    
+    # Custom Styles
+    title_style = ParagraphStyle(
+        'PremiumTitle', 
+        parent=styles['Heading1'], 
+        fontSize=24, 
+        textColor=colors.HexColor('#1f2937'),
+        spaceAfter=12
+    )
+    subtitle_style = ParagraphStyle(
+        'PremiumSubtitle', 
+        parent=styles['Normal'], 
+        fontSize=10, 
+        textColor=colors.HexColor('#6b7280')
+    )
+    header_style = ParagraphStyle(
+        'HeaderStyle', 
+        parent=styles['Heading2'], 
+        fontSize=14, 
+        textColor=colors.HexColor('#374151'),
+        spaceBefore=16,
+        spaceAfter=8
+    )
+    normal_style = styles['Normal']
+    
+    # Top Section: Header & Gym Info
+    elements.append(Paragraph("<b>GymFlow Premium</b>", title_style))
+    elements.append(Paragraph("123 Fitness Avenue, Suite 100", subtitle_style))
+    elements.append(Paragraph("Metropolis, NY 10001", subtitle_style))
+    elements.append(Paragraph("Email: support@gymflow.com | Phone: (555) 123-4567", subtitle_style))
+    elements.append(Spacer(1, 24))
+    
+    # Invoice Details & Member Info in a 2-column table
+    invoice_number = payment.invoice_number or f"INV-{payment.id}"
+    
+    left_col = [
+        Paragraph("<b>Billed To:</b>", header_style),
+        Paragraph(f"{member.full_name}", normal_style),
+        Paragraph(f"Member ID: {member.member_id}", normal_style),
+        Paragraph(f"Email: {member.email or 'N/A'}", normal_style),
+        Paragraph(f"Phone: {member.phone_number}", normal_style)
+    ]
+    
+    right_col = [
+        Paragraph("<b>Invoice Details:</b>", header_style),
+        Paragraph(f"<b>Invoice #:</b> {invoice_number}", normal_style),
+        Paragraph(f"<b>Date:</b> {payment.payment_date}", normal_style),
+        Paragraph(f"<b>Due Date:</b> {payment.due_date or payment.payment_date}", normal_style),
+        Paragraph(f"<b>Status:</b> {payment.payment_status}", normal_style)
+    ]
+    
+    info_table = Table([[left_col, right_col]], colWidths=[3.5 * inch, 3.5 * inch])
+    info_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+    ]))
+    elements.append(info_table)
+    elements.append(Spacer(1, 30))
+    
+    # Line Items Table
+    data = [
+        ['Description', 'Payment Method', 'Amount']
+    ]
+    
+    desc = payment.package_name or 'Membership Fee'
+    if payment.notes:
+        desc += f" - {payment.notes}"
+        
+    data.append([
+        desc, 
+        payment.payment_method or 'Cash', 
+        f"${payment.amount:.2f}"
+    ])
+    
+    # Add Total Row
+    data.append(['', 'Total Paid:', f"${payment.amount:.2f}"])
+    
+    t = Table(data, colWidths=[4 * inch, 1.5 * inch, 1.5 * inch])
+    t.setStyle(TableStyle([
+        # Header Row
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f3f4f6')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#374151')),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
+        ('TOPPADDING', (0, 0), (-1, 0), 10),
+        
+        # Data Rows
+        ('TEXTCOLOR', (0, 1), (-1, -1), colors.HexColor('#1f2937')),
+        ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+        ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
+        ('TOPPADDING', (0, 1), (-1, -1), 8),
+        
+        # Grid lines
+        ('LINEBELOW', (0, 0), (-1, -1), 1, colors.HexColor('#e5e7eb')),
+        
+        # Alignment
+        ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
+        
+        # Total Row styling
+        ('FONTNAME', (1, -1), (-1, -1), 'Helvetica-Bold'),
+        ('LINEABOVE', (1, -1), (-1, -1), 2, colors.HexColor('#d1d5db')),
+    ]))
+    elements.append(t)
+    elements.append(Spacer(1, 40))
+    
+    # Bottom Section: QR Code and Terms
+    # Get QR Code Buffer
+    qr_buffer = generate_member_qr(member.member_id)
+    # Since we can't easily position an absolute image without Canvas manipulation,
+    # we'll place it in a table at the bottom alongside terms.
+    
+    # Write QR buffer to a temporary file because Image() prefers a path or a seekable file-like object
+    # BytesIO works fine in recent ReportLab versions if seeked to 0
+    qr_buffer.seek(0)
+    qr_img = Image(qr_buffer, width=1.2*inch, height=1.2*inch)
+    
+    terms = [
+        Paragraph("<b>Terms & Conditions</b>", subtitle_style),
+        Paragraph("1. All payments are non-refundable.", subtitle_style),
+        Paragraph("2. Membership privileges are non-transferable.", subtitle_style),
+        Paragraph("3. Please retain this invoice for your records.", subtitle_style)
+    ]
+    
+    signature = [
+        Spacer(1, 20),
+        Paragraph("_______________________", normal_style),
+        Paragraph("Authorized Signature", subtitle_style)
+    ]
+    
+    bottom_table = Table([[qr_img, terms, signature]], colWidths=[1.5*inch, 3*inch, 2.5*inch])
+    bottom_table.setStyle(TableStyle([
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('ALIGN', (2, 0), (2, 0), 'RIGHT'),
+    ]))
+    
+    elements.append(bottom_table)
+    
+    # Build Document
+    doc.build(elements)
+    buffer.seek(0)
+    return buffer
