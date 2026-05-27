@@ -11,26 +11,64 @@ import Attendance from './pages/Attendance';
 import Reports from './pages/Reports';
 import InvoiceManagement from './pages/InvoiceManagement';
 import DownloadCenter from './pages/DownloadCenter';
+import AdminLogin from './admin/AdminLogin';
+import ProtectedAdminRoute from './admin/ProtectedAdminRoute';
+import AdminLayout from './admin/AdminLayout';
+import AdminDashboard from './admin/AdminDashboard';
+import GymManagement from './admin/GymManagement';
+import SubscriptionManagement from './admin/SubscriptionManagement';
+import { AuthProvider } from './context/AuthContext';
+import { TenantProvider } from './tenant/TenantContext';
+import TenantLogin from './auth/TenantLogin';
+import ForgotPassword from './auth/ForgotPassword';
+import Unauthorized from './auth/Unauthorized';
+import ProtectedRoleRoute from './auth/ProtectedRoleRoute';
+import ReceptionistManagement from './gym/ReceptionistManagement';
+import BrandingSettings from './settings/BrandingSettings';
 
 function App() {
   return (
-    <Router>
-      <Toaster position="top-right" />
-      <Routes>
-        <Route path="/" element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="members" element={<Members />} />
-          <Route path="members/:id" element={<MemberDetails />} />
-          <Route path="add-member" element={<AddMember />} />
-          <Route path="expiring" element={<ExpiringMembers />} />
-          <Route path="payments" element={<Payments />} />
-          <Route path="invoices" element={<InvoiceManagement />} />
-          <Route path="attendance" element={<Attendance />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="downloads" element={<DownloadCenter />} />
-        </Route>
-      </Routes>
-    </Router>
+    <TenantProvider>
+      <AuthProvider>
+        <Router>
+        <Toaster position="top-right" />
+        <Routes>
+          <Route path="/login" element={<TenantLogin mode="owner" />} />
+          <Route path="/receptionist/login" element={<TenantLogin mode="receptionist" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/unauthorized" element={<Unauthorized />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin" element={<ProtectedAdminRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="gyms" element={<GymManagement />} />
+              <Route path="subscriptions" element={<SubscriptionManagement />} />
+            </Route>
+          </Route>
+          <Route path="/" element={<ProtectedRoleRoute roles={['GYM_OWNER', 'RECEPTIONIST']} />}>
+            <Route element={<DashboardLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="members" element={<Members />} />
+              <Route path="members/:id" element={<MemberDetails />} />
+              <Route path="add-member" element={<AddMember />} />
+              <Route path="expiring" element={<ExpiringMembers />} />
+              <Route path="payments" element={<Payments />} />
+              <Route path="invoices" element={<InvoiceManagement />} />
+              <Route path="attendance" element={<Attendance />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="downloads" element={<DownloadCenter />} />
+              <Route path="receptionists" element={<ProtectedRoleRoute roles={['GYM_OWNER']} />}>
+                <Route index element={<ReceptionistManagement />} />
+              </Route>
+              <Route path="settings/branding" element={<ProtectedRoleRoute roles={['GYM_OWNER']} />}>
+                <Route index element={<BrandingSettings />} />
+              </Route>
+            </Route>
+          </Route>
+        </Routes>
+        </Router>
+      </AuthProvider>
+    </TenantProvider>
   );
 }
 

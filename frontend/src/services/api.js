@@ -7,6 +7,38 @@ const api = axios.create({
   baseURL: API_BASE_URL,
 });
 
+api.interceptors.request.use((config) => {
+  const session = JSON.parse(localStorage.getItem('gymflowAuthSession') || 'null');
+  if (session?.access_token) {
+    config.headers.Authorization = `Bearer ${session.access_token}`;
+  }
+  if (session?.subdomain) {
+    config.headers['X-Tenant-Subdomain'] = session.subdomain;
+  } else {
+    const subdomain = localStorage.getItem('lastTenantSubdomain');
+    if (subdomain) {
+      config.headers['X-Tenant-Subdomain'] = subdomain;
+    }
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const message = error.response?.data?.message || error.response?.data?.detail;
+    if (error.response?.status === 402 && message) {
+      window.dispatchEvent(new CustomEvent('gymflow:subscription-expired', { detail: message }));
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const getMySubscription = async () => {
+  const response = await api.get('/platform/subscriptions/me');
+  return response.data;
+};
+
 // ─── MEMBERS ────────────────────────────────────────────────────────────────
 
 export const addMember = async (memberData) => {

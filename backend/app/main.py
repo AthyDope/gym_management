@@ -3,11 +3,31 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.routes import dashboard, members, payments, attendance, reports, backups
 from app.database.database import engine, Base
+from app.platform.database import platform_engine, PlatformBase
+from app.platform.routes import router as platform_router, seed_default_super_admin
+from app.subscriptions.routes import router as subscriptions_router
+from app.branding.routes import router as branding_router
+from app.platform.database import PlatformSessionLocal
+from app.platform.schema_upgrades import apply_day12_platform_upgrades, apply_day13_platform_upgrades, apply_day14_subscription_upgrades, apply_day15_branding_upgrades
+from app.middleware.tenant_middleware import tenant_middleware
 from contextlib import asynccontextmanager
 from app.services.scheduler_service import start_scheduler, shutdown_scheduler
+from app.services.platform_service import ExpiredTenantError, InvalidTenantDatabaseError, InvalidTenantError
+from app.utils.exception_handlers import expired_tenant_handler, invalid_tenant_database_handler, invalid_tenant_handler
 
 # Create all database tables (For production, use Alembic for migrations)
 Base.metadata.create_all(bind=engine)
+PlatformBase.metadata.create_all(bind=platform_engine)
+apply_day12_platform_upgrades()
+apply_day13_platform_upgrades()
+apply_day14_subscription_upgrades()
+apply_day15_branding_upgrades()
+
+platform_seed_db = PlatformSessionLocal()
+try:
+    seed_default_super_admin(platform_seed_db)
+finally:
+    platform_seed_db.close()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,19 +48,25 @@ logging.basicConfig(
 logger = logging.getLogger("gymflow.main")
 
 app = FastAPI(title="GymFlow API", version="1.0.0", lifespan=lifespan)
+app.add_exception_handler(InvalidTenantError, invalid_tenant_handler)
+app.add_exception_handler(ExpiredTenantError, expired_tenant_handler)
+app.add_exception_handler(InvalidTenantDatabaseError, invalid_tenant_database_handler)
 
 # Get CORS origins from environment
 cors_origins_str = os.getenv("CORS_ORIGINS", "http://localhost:5173")
 origins = [origin.strip() for origin in cors_origins_str.split(",") if origin.strip()]
+cors_origin_regex = os.getenv("CORS_ORIGIN_REGEX")
 
 # Configure CORS for frontend access
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(tenant_middleware)
 
 upload_path = os.getenv("UPLOAD_PATH", "uploads")
 if not os.path.exists(upload_path):
@@ -57,6 +83,9 @@ app.include_router(payments.router)
 app.include_router(attendance.router)
 app.include_router(reports.router)
 app.include_router(backups.router)
+app.include_router(platform_router)
+app.include_router(subscriptions_router)
+app.include_router(branding_router)
 
 @app.get("/api/health")
 def health_check():

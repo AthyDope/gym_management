@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Search, Plus, Menu } from 'lucide-react';
+import { Bell, Search, Plus, Menu, LogOut } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 export default function Topbar({ onMenuClick }) {
   const [query, setQuery] = useState('');
   const [showNotif, setShowNotif] = useState(false);
   const navigate = useNavigate();
+  const { session, logout } = useAuth();
 
   const handleSearch = (e) => {
     if (e.key === 'Enter' && query.trim()) {
@@ -106,9 +108,19 @@ export default function Topbar({ onMenuClick }) {
         </div>
 
         {/* Avatar */}
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-semibold text-sm cursor-pointer shadow-sm">
-          A
-        </div>
+        <button
+          onClick={async () => {
+            await logout();
+            navigate('/login');
+          }}
+          className="flex items-center gap-2 text-textSecondary hover:text-primary"
+          title="Logout"
+        >
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-semibold text-sm shadow-sm">
+            {(session?.name || 'U').charAt(0)}
+          </div>
+          <LogOut className="h-4 w-4 hidden sm:block" />
+        </button>
       </div>
     </header>
   );

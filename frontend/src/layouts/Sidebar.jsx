@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, UserPlus, CreditCard,
   CalendarCheck, BarChart3, AlertTriangle, Zap,
-  FileText, Download, X
+  FileText, Download, X, Settings
 } from 'lucide-react';
 import clsx from 'clsx';
+import { useAuth } from '../context/AuthContext';
+import { useTenant } from '../tenant/TenantContext';
 
 const navGroups = [
   {
@@ -37,21 +39,46 @@ const navGroups = [
       { name: 'Download Center', path: '/downloads', icon: Download },
     ],
   },
+  {
+    label: 'Workspace',
+    items: [
+      { name: 'Branding Settings', path: '/settings/branding', icon: Settings },
+    ],
+  },
 ];
 
 export default function Sidebar({ onClose }) {
   const location = useLocation();
+  const { session } = useAuth();
+  const { tenantConfig } = useTenant();
+  const role = session?.role || 'GYM_OWNER';
+  const visibleGroups = navGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => {
+      if (role === 'RECEPTIONIST') {
+        return !['/reports', '/downloads', '/settings/branding'].includes(item.path);
+      }
+      return true;
+    }),
+  })).filter(group => group.items.length > 0);
+
+  if (role === 'GYM_OWNER') {
+    visibleGroups.push({
+      label: 'Staff',
+      items: [{ name: 'Receptionists', path: '/receptionists', icon: Users }],
+    });
+  }
 
   return (
     <aside className="w-64 bg-card border-r border-border h-full flex flex-col z-30 shadow-card">
       {/* Logo */}
       <div className="h-16 flex items-center justify-between px-5 border-b border-border">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-gradient-to-br from-primary to-primaryHover rounded-xl flex items-center justify-center shadow-sm shadow-primary/20">
-            <Zap className="h-4 w-4 text-white" />
+          <div className="w-8 h-8 bg-gradient-to-br from-primary to-primaryHover rounded-xl flex items-center justify-center shadow-sm shadow-primary/20 overflow-hidden">
+            {tenantConfig?.logo ? <img src={tenantConfig.logo} alt="" className="w-full h-full object-cover" /> : <Zap className="h-4 w-4 text-white" />}
           </div>
           <div>
-            <span className="text-lg font-bold text-textPrimary tracking-tight">GymFlow</span>
+            <span className="text-lg font-bold text-textPrimary tracking-tight">{tenantConfig?.gym_name || 'GymFlow'}</span>
             <span className="block text-[10px] text-textSecondary leading-none -mt-0.5">Management Suite</span>
           </div>
         </div>
@@ -65,7 +92,7 @@ export default function Sidebar({ onClose }) {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5">
-        {navGroups.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.label}>
             <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest px-3 mb-1.5">
               {group.label}
@@ -117,8 +144,8 @@ export default function Sidebar({ onClose }) {
             A
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-textPrimary truncate">Admin</p>
-            <p className="text-xs text-textSecondary">Gym Manager</p>
+            <p className="text-sm font-semibold text-textPrimary truncate">{session?.name || 'User'}</p>
+            <p className="text-xs text-textSecondary">{role === 'GYM_OWNER' ? 'Gym Owner' : 'Receptionist'}</p>
           </div>
         </div>
       </div>

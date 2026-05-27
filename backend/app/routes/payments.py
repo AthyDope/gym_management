@@ -166,7 +166,27 @@ def get_invoice_pdf(payment_id: int, db: Session = Depends(get_db)):
         
     member = db.query(Member).filter(Member.id == payment.member_id).first()
     
-    pdf_buffer = generate_invoice_pdf(payment, member)
+    branding = None
+    try:
+        from app.platform.database import PlatformSessionLocal
+        from app.platform.models import Gym
+        from app.branding.service import branding_payload, ensure_branding_records
+
+        tenant_db_name = getattr(db.get_bind().url, "database", None)
+        platform_db = PlatformSessionLocal()
+        try:
+            gym = platform_db.query(Gym).filter(Gym.db_name == tenant_db_name).first()
+            if gym:
+                ensure_branding_records(platform_db, gym)
+                platform_db.commit()
+                platform_db.refresh(gym)
+                branding = branding_payload(gym)
+        finally:
+            platform_db.close()
+    except Exception:
+        branding = None
+
+    pdf_buffer = generate_invoice_pdf(payment, member, branding)
     
     return StreamingResponse(
         pdf_buffer,

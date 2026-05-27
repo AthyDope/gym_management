@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import { motion, AnimatePresence } from 'framer-motion';
+import TenantSubscriptionBanner from '../subscriptions/TenantSubscriptionBanner';
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -41,6 +42,7 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar onMenuClick={() => setSidebarOpen(true)} />
         <main className="flex-1 overflow-y-auto p-4 md:p-8 relative">
+          <TenantSubscriptionBanner />
           <Outlet />
         </main>
       </div>

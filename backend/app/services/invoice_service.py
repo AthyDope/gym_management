@@ -9,7 +9,17 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from app.models.models import Payment, Member
 from app.services.qr_service import generate_member_qr
 
-def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
+def _currency_symbol(currency: str) -> str:
+    return {"INR": "Rs.", "USD": "$", "EUR": "EUR", "GBP": "GBP"}.get(currency or "INR", currency or "Rs.")
+
+
+def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None = None) -> BytesIO:
+    branding = branding or {}
+    gym_name = branding.get("gym_name") or "GymFlow Premium"
+    logo = branding.get("logo")
+    primary_color = branding.get("primary_color") or "#4F46E5"
+    invoice_footer = branding.get("invoice_footer") or "Please retain this invoice for your records."
+    currency = _currency_symbol(branding.get("currency") or "INR")
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
     elements = []
@@ -21,7 +31,7 @@ def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
         'PremiumTitle', 
         parent=styles['Heading1'], 
         fontSize=24, 
-        textColor=colors.HexColor('#1f2937'),
+        textColor=colors.HexColor(primary_color),
         spaceAfter=12
     )
     subtitle_style = ParagraphStyle(
@@ -41,10 +51,11 @@ def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
     normal_style = styles['Normal']
     
     # Top Section: Header & Gym Info
-    elements.append(Paragraph("<b>GymFlow Premium</b>", title_style))
-    elements.append(Paragraph("123 Fitness Avenue, Suite 100", subtitle_style))
-    elements.append(Paragraph("Metropolis, NY 10001", subtitle_style))
-    elements.append(Paragraph("Email: support@gymflow.com | Phone: (555) 123-4567", subtitle_style))
+    if logo and os.path.exists(logo.lstrip("/")):
+        elements.append(Image(logo.lstrip("/"), width=1.0 * inch, height=1.0 * inch))
+        elements.append(Spacer(1, 8))
+    elements.append(Paragraph(f"<b>{gym_name}</b>", title_style))
+    elements.append(Paragraph("Member billing invoice", subtitle_style))
     elements.append(Spacer(1, 24))
     
     # Invoice Details & Member Info in a 2-column table
@@ -87,17 +98,17 @@ def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
     data.append([
         desc, 
         payment.payment_method or 'Cash', 
-        f"${payment.amount:.2f}"
+        f"{currency}{payment.amount:.2f}"
     ])
     
     # Add Total Row
-    data.append(['', 'Total Paid:', f"${payment.amount:.2f}"])
+    data.append(['', 'Total Paid:', f"{currency}{payment.amount:.2f}"])
     
     t = Table(data, colWidths=[4 * inch, 1.5 * inch, 1.5 * inch])
     t.setStyle(TableStyle([
         # Header Row
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#f3f4f6')),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.HexColor('#374151')),
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(primary_color)),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
         ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
         ('TOPPADDING', (0, 0), (-1, 0), 10),
@@ -136,7 +147,7 @@ def generate_invoice_pdf(payment: Payment, member: Member) -> BytesIO:
         Paragraph("<b>Terms & Conditions</b>", subtitle_style),
         Paragraph("1. All payments are non-refundable.", subtitle_style),
         Paragraph("2. Membership privileges are non-transferable.", subtitle_style),
-        Paragraph("3. Please retain this invoice for your records.", subtitle_style)
+        Paragraph(f"3. {invoice_footer}", subtitle_style)
     ]
     
     signature = [
