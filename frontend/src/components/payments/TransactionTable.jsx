@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatCurrency } from '../../finance/currency';
 
 export default function TransactionTable({ transactions }) {
   return (
@@ -24,7 +25,7 @@ export default function TransactionTable({ transactions }) {
               <tr key={t.id} className="hover:bg-background/50 transition-colors">
                 <td className="px-6 py-4 text-textSecondary font-mono text-xs">{t.transaction_id}</td>
                 <td className="px-6 py-4 font-medium text-textPrimary">{t.member_name}</td>
-                <td className="px-6 py-4 font-semibold text-textPrimary">${t.amount.toFixed(2)}</td>
+                <td className="px-6 py-4 font-semibold text-textPrimary">{formatCurrency(t.amount)}</td>
                 <td className="px-6 py-4 text-textSecondary">{t.payment_method}</td>
                 <td className="px-6 py-4">
                   <span className={`px-2 py-1 rounded text-xs font-medium ${

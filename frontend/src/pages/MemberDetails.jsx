@@ -12,6 +12,7 @@ import { Modal } from '../components/ui/Modal';
 import { PageLoader } from '../components/ui/Loader';
 import { TableWrapper, Table, THead, TBody, Tr, Th, Td, EmptyTableState } from '../components/ui/Table';
 import { motion } from 'framer-motion';
+import { formatCurrency } from '../finance/currency';
 
 export default function MemberDetails() {
   const { id } = useParams();
@@ -20,7 +21,7 @@ export default function MemberDetails() {
   const [isLoading, setIsLoading] = useState(true);
   const [showRenewModal, setShowRenewModal] = useState(false);
   const [showQrCard, setShowQrCard] = useState(false);
-  const [renewData, setRenewData] = useState({ duration_months: 1, payment_amount: 100, payment_method: 'Card' });
+  const [renewData, setRenewData] = useState({ duration_months: 1, payment_amount: 1000, payment_method: 'UPI' });
   const [isRenewing, setIsRenewing] = useState(false);
 
   const loadData = async () => {
@@ -87,7 +88,7 @@ export default function MemberDetails() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-textSecondary mb-1.5">Amount ($)</label>
+            <label className="block text-sm font-medium text-textSecondary mb-1.5">Amount (INR)</label>
             <input 
               type="number"
               className="w-full px-4 py-2.5 bg-background border border-border rounded-xl text-sm text-textPrimary outline-none focus:ring-2 focus:ring-primary/20"
@@ -102,9 +103,9 @@ export default function MemberDetails() {
               value={renewData.payment_method}
               onChange={(e) => setRenewData({...renewData, payment_method: e.target.value})}
             >
-              <option>Card</option>
               <option>Cash</option>
               <option>UPI</option>
+              <option>Card</option>
             </select>
           </div>
           <div className="flex justify-end gap-3 mt-6">
@@ -229,7 +230,7 @@ export default function MemberDetails() {
                         <Tr key={r.id}>
                           <Td className="text-textPrimary font-medium">{format(new Date(r.renewal_date), 'MMM dd, yyyy')}</Td>
                           <Td className="text-textSecondary">{r.duration_months} Months</Td>
-                          <Td className="text-textSecondary">${r.payment_amount}</Td>
+                          <Td className="text-textSecondary">{formatCurrency(r.payment_amount)}</Td>
                           <Td className="text-success font-medium">{format(new Date(r.new_expiry_date), 'MMM dd, yyyy')}</Td>
                         </Tr>
                       ))

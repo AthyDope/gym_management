@@ -5,6 +5,7 @@ import { TableWrapper, Table, THead, TBody, Tr, Th, Td, EmptyTableState } from '
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { PageLoader } from '../ui/Loader';
+import { formatCurrency } from '../../finance/currency';
 
 export default function InvoiceTable({ invoices, loading }) {
   if (loading) return <PageLoader />;
@@ -32,7 +33,7 @@ export default function InvoiceTable({ invoices, loading }) {
                   <div className="font-medium text-textPrimary">{inv.member_name}</div>
                   <div className="text-xs text-textSecondary">{inv.member_code}</div>
                 </Td>
-                <Td className="font-bold text-textPrimary">${inv.amount?.toFixed(2)}</Td>
+                <Td className="font-bold text-textPrimary">{formatCurrency(inv.amount)}</Td>
                 <Td>
                   <Badge variant={inv.payment_status === 'Paid' ? 'success' : 'warning'}>
                     {inv.payment_status}

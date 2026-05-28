@@ -20,6 +20,7 @@ import {
   fetchRecentMembers,
   fetchExpiringMembers,
 } from '../services/api';
+import { formatCurrency, formatCompactCurrency } from '../finance/currency';
 
 // ─── Colour palette for pie chart ───────────────────────────────────────────
 const PIE_COLORS = ['#6366f1', '#22d3ee', '#f59e0b', '#10b981', '#f43f5e', '#a855f7'];
@@ -53,7 +54,7 @@ const CustomTooltip = ({ active, payload, label }) => {
     return (
       <div className="bg-card border border-border rounded-xl shadow-float px-4 py-3">
         <p className="text-sm font-semibold text-textSecondary">{label}</p>
-        <p className="text-lg font-bold text-primary">${payload[0].value.toLocaleString()}</p>
+        <p className="text-lg font-bold text-primary">{formatCurrency(payload[0].value)}</p>
       </div>
     );
   }
@@ -95,7 +96,7 @@ export default function Dashboard() {
   const statCards = [
     { title: 'Total Members', value: stats.totalMembers, icon: Users, color: 'bg-primary', delay: 0.05, sub: 'All time enrollments' },
     { title: 'Active Members', value: stats.activeMembers, icon: CheckCircle, color: 'bg-success', delay: 0.1, sub: 'Currently valid memberships' },
-    { title: 'Monthly Revenue', value: `₹${stats.monthlyRevenue.toLocaleString()}`, icon: DollarSign, color: 'bg-indigo-500', delay: 0.15, sub: 'This month total' },
+    { title: 'Monthly Revenue', value: formatCurrency(stats.monthlyRevenue), icon: DollarSign, color: 'bg-indigo-500', delay: 0.15, sub: 'This month total' },
     { title: 'New Signups', value: stats.newSignups, icon: UserPlus, color: 'bg-sky-500', delay: 0.2, sub: 'Joined this month' },
     { title: 'Expiring Soon', value: stats.expiringSoon, icon: AlertTriangle, color: 'bg-warning', delay: 0.25, sub: 'Within next 7 days' },
     { title: 'Expired', value: stats.expiredMembers, icon: XCircle, color: 'bg-error', delay: 0.3, sub: 'Need renewal' },
@@ -133,7 +134,7 @@ export default function Dashboard() {
               <BarChart data={revenueData} barSize={32}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} tickFormatter={v => `₹${v}`} />
+                <YAxis tick={{ fontSize: 12, fill: '#9ca3af' }} axisLine={false} tickLine={false} tickFormatter={formatCompactCurrency} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f5f3ff' }} />
                 <Bar dataKey="revenue" fill="#6366f1" radius={[6, 6, 0, 0]} />
               </BarChart>

@@ -56,10 +56,10 @@ export default function PaymentForm({ onClose, onSubmit }) {
 
         <div className="grid grid-cols-2 gap-4">
           <Input
-            label="Amount ($) *"
+            label="Amount (INR) *"
             required
             type="number"
-            step="0.01"
+            step="1"
             value={formData.amount}
             onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
           />

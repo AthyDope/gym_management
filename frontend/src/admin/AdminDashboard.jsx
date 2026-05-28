@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 
 import { getGymGrowthChart, getPlatformRevenueChart, getPlatformSummary } from '../services/platformApi';
 import { Card } from '../components/ui/Card';
+import { formatCurrency, formatCompactCurrency } from '../finance/currency';
 
 export default function AdminDashboard() {
   const [summary, setSummary] = useState({
@@ -46,7 +47,7 @@ export default function AdminDashboard() {
         <Metric title="Total Gyms" value={summary.total_gyms} icon={Building2} />
         <Metric title="Active Gyms" value={summary.active_gyms} icon={ShieldCheck} />
         <Metric title="Expired Gyms" value={summary.expired_gyms} icon={ShieldCheck} />
-        <Metric title="Monthly Revenue" value={`$${Number(summary.monthly_platform_revenue).toFixed(2)}`} icon={CreditCard} />
+        <Metric title="Monthly Revenue" value={formatCurrency(summary.monthly_platform_revenue)} icon={CreditCard} />
         <Metric title="Platform Members" value={summary.total_platform_members} icon={Users} />
       </div>
 
@@ -57,8 +58,8 @@ export default function AdminDashboard() {
             <LineChart data={revenue}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
               <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
+              <YAxis tickFormatter={formatCompactCurrency} />
+              <Tooltip formatter={(value) => [formatCurrency(value), 'Revenue']} />
               <Line type="monotone" dataKey="revenue" stroke="#4F46E5" strokeWidth={3} />
             </LineChart>
           </ResponsiveContainer>

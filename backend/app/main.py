@@ -1,14 +1,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.routes import dashboard, members, payments, attendance, reports, backups
+from app.routes import dashboard, members, payments, attendance, reports, backups, notifications
 from app.database.database import engine, Base
 from app.platform.database import platform_engine, PlatformBase
 from app.platform.routes import router as platform_router, seed_default_super_admin
 from app.subscriptions.routes import router as subscriptions_router
 from app.branding.routes import router as branding_router
+from app.crm.routes import router as crm_router
+from app.crm.conversion.routes import router as conversion_router
+from app.crm.intelligence.routes import router as intelligence_router
+from app.crm.exports.routes import router as crm_exports_router
+from app.crm.reports.routes import router as crm_reports_router
+from app.attendance.routes.trial_attendance import router as trial_attendance_router
 from app.platform.database import PlatformSessionLocal
 from app.platform.schema_upgrades import apply_day12_platform_upgrades, apply_day13_platform_upgrades, apply_day14_subscription_upgrades, apply_day15_branding_upgrades
+from app.finance.schema_upgrades import apply_currency_schema_upgrades
 from app.middleware.tenant_middleware import tenant_middleware
 from contextlib import asynccontextmanager
 from app.services.scheduler_service import start_scheduler, shutdown_scheduler
@@ -22,6 +29,7 @@ apply_day12_platform_upgrades()
 apply_day13_platform_upgrades()
 apply_day14_subscription_upgrades()
 apply_day15_branding_upgrades()
+apply_currency_schema_upgrades()
 
 platform_seed_db = PlatformSessionLocal()
 try:
@@ -83,9 +91,16 @@ app.include_router(payments.router)
 app.include_router(attendance.router)
 app.include_router(reports.router)
 app.include_router(backups.router)
+app.include_router(notifications.router)
 app.include_router(platform_router)
 app.include_router(subscriptions_router)
 app.include_router(branding_router)
+app.include_router(crm_router)
+app.include_router(conversion_router)
+app.include_router(intelligence_router)
+app.include_router(crm_exports_router)
+app.include_router(crm_reports_router)
+app.include_router(trial_attendance_router)
 
 @app.get("/api/health")
 def health_check():

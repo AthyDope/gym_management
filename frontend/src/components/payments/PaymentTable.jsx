@@ -4,6 +4,7 @@ import { downloadInvoice } from '../../services/api';
 import { TableWrapper, Table, THead, TBody, Tr, Th, Td, EmptyTableState } from '../ui/Table';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { formatCurrency } from '../../finance/currency';
 
 export default function PaymentTable({ payments }) {
   return (
@@ -30,7 +31,7 @@ export default function PaymentTable({ payments }) {
                   <div className="font-medium text-textPrimary">{p.member_name}</div>
                   <div className="text-xs text-textSecondary">{p.member_code}</div>
                 </Td>
-                <Td className="font-semibold">${p.amount.toFixed(2)}</Td>
+                <Td className="font-semibold">{formatCurrency(p.amount)}</Td>
                 <Td className="text-textSecondary">{p.package_name || '-'}</Td>
                 <Td>
                   <span className="bg-background px-2.5 py-1 rounded-md border border-border text-xs font-medium">

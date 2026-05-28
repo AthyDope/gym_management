@@ -15,6 +15,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
+import { formatCurrency, formatCompactCurrency } from '../finance/currency';
 
 export default function SubscriptionManagement() {
   const [subscriptions, setSubscriptions] = useState([]);
@@ -77,7 +78,7 @@ export default function SubscriptionManagement() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5">
-        <Metric title="MRR" value={`$${Number(analytics?.monthly_recurring_revenue || 0).toFixed(2)}`} icon={CreditCard} />
+        <Metric title="MRR" value={formatCurrency(analytics?.monthly_recurring_revenue || 0)} icon={CreditCard} />
         <Metric title="Active" value={analytics?.active_subscriptions || 0} icon={PlayCircle} />
         <Metric title="Blocked" value={analytics?.blocked_gyms || 0} icon={ShieldX} />
         <Metric title="Renewals" value={analytics?.upcoming_renewals || 0} icon={CalendarClock} />
@@ -99,8 +100,8 @@ export default function SubscriptionManagement() {
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
             <XAxis dataKey="month" />
-            <YAxis />
-            <Tooltip formatter={(value) => [`$${Number(value).toFixed(2)}`, 'Revenue']} />
+            <YAxis tickFormatter={formatCompactCurrency} />
+            <Tooltip formatter={(value) => [formatCurrency(value), 'Revenue']} />
             <Area type="monotone" dataKey="revenue" stroke="#4F46E5" strokeWidth={3} fill="url(#revenueFill)" />
           </AreaChart>
         </ResponsiveContainer>
@@ -127,14 +128,14 @@ export default function SubscriptionManagement() {
                     <p className="text-xs text-textSecondary">{item.subdomain}.gymflow.local</p>
                   </td>
                   <td className="px-5 py-4">
-                    <p className="font-semibold">${Number(item.monthly_price || 0).toFixed(2)}</p>
+                    <p className="font-semibold">{formatCurrency(item.monthly_price || 0)}</p>
                     <p className="text-xs text-textSecondary">Monthly subscription</p>
                   </td>
                   <td className="px-5 py-4 text-textSecondary">
                     <p>Expires {item.subscription_expiry || '-'}</p>
                     <p className="text-xs">Next bill {item.next_billing_date || '-'}</p>
                   </td>
-                  <td className="px-5 py-4 font-semibold">${Number(item.revenue_generated || 0).toFixed(2)}</td>
+                  <td className="px-5 py-4 font-semibold">{formatCurrency(item.revenue_generated || 0)}</td>
                   <td className="px-5 py-4">
                     <StatusBadge status={item.gym_status} />
                     {item.warning && <p className="text-xs text-amber-700 mt-1">{item.warning}</p>}
@@ -189,7 +190,7 @@ function RenewModal({ item, onClose, onDone }) {
   nextMonth.setMonth(nextMonth.getMonth() + 1);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
-    monthly_price: item.monthly_price || 99,
+    monthly_price: item.monthly_price || 999,
     payment_method: 'UPI',
     subscription_start: today,
     subscription_expiry: nextMonth.toISOString().split('T')[0],
@@ -215,7 +216,7 @@ function RenewModal({ item, onClose, onDone }) {
     <Modal isOpen onClose={onClose} title={`Renew ${item.gym_name}`} maxWidth="max-w-2xl">
       <form onSubmit={submit} className="space-y-4 pt-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Input label="Monthly Price" type="number" value={form.monthly_price} onChange={(e) => setForm({ ...form, monthly_price: e.target.value })} required />
+          <Input label="Monthly Price (INR)" type="number" value={form.monthly_price} onChange={(e) => setForm({ ...form, monthly_price: e.target.value })} required />
           <Input label="Transaction Reference" value={form.transaction_reference} onChange={(e) => setForm({ ...form, transaction_reference: e.target.value })} />
           <Input label="Start Date" type="date" value={form.subscription_start} onChange={(e) => setForm({ ...form, subscription_start: e.target.value })} required />
           <Input label="Expiry Date" type="date" value={form.subscription_expiry} onChange={(e) => setForm({ ...form, subscription_expiry: e.target.value })} required />
@@ -245,7 +246,7 @@ function HistoryModal({ detail, onClose }) {
             {detail.payments.map((payment) => (
               <div key={payment.id} className="border border-border rounded-lg p-3">
                 <div className="flex justify-between gap-4">
-                  <p className="font-semibold">${Number(payment.amount).toFixed(2)}</p>
+                  <p className="font-semibold">{formatCurrency(payment.amount)}</p>
                   <span className="text-xs text-textSecondary">{payment.payment_status}</span>
                 </div>
                 <p className="text-xs text-textSecondary mt-1">{payment.payment_method} · {payment.transaction_reference || 'No reference'}</p>

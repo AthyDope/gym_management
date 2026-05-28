@@ -6,11 +6,26 @@ from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from app.models.models import Payment, Member
 from app.services.qr_service import generate_member_qr
+from app.finance.utils.currency import format_currency, format_indian_date
 
-def _currency_symbol(currency: str) -> str:
-    return {"INR": "Rs.", "USD": "$", "EUR": "EUR", "GBP": "GBP"}.get(currency or "INR", currency or "Rs.")
+
+def _invoice_font() -> str:
+    for font_path in [
+        r"C:\Windows\Fonts\arial.ttf",
+        r"C:\Windows\Fonts\segoeui.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ]:
+        if os.path.exists(font_path):
+            try:
+                pdfmetrics.registerFont(TTFont("InvoiceUnicode", font_path))
+                return "InvoiceUnicode"
+            except Exception:
+                continue
+    return "Helvetica"
 
 
 def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None = None) -> BytesIO:
@@ -19,7 +34,8 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
     logo = branding.get("logo")
     primary_color = branding.get("primary_color") or "#4F46E5"
     invoice_footer = branding.get("invoice_footer") or "Please retain this invoice for your records."
-    currency = _currency_symbol(branding.get("currency") or "INR")
+    currency = branding.get("currency") or getattr(payment, "currency", "INR") or "INR"
+    font_name = _invoice_font()
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
     elements = []
@@ -30,6 +46,7 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
     title_style = ParagraphStyle(
         'PremiumTitle', 
         parent=styles['Heading1'], 
+        fontName=font_name,
         fontSize=24, 
         textColor=colors.HexColor(primary_color),
         spaceAfter=12
@@ -37,18 +54,20 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
     subtitle_style = ParagraphStyle(
         'PremiumSubtitle', 
         parent=styles['Normal'], 
+        fontName=font_name,
         fontSize=10, 
         textColor=colors.HexColor('#6b7280')
     )
     header_style = ParagraphStyle(
         'HeaderStyle', 
         parent=styles['Heading2'], 
+        fontName=font_name,
         fontSize=14, 
         textColor=colors.HexColor('#374151'),
         spaceBefore=16,
         spaceAfter=8
     )
-    normal_style = styles['Normal']
+    normal_style = ParagraphStyle("InvoiceNormal", parent=styles["Normal"], fontName=font_name)
     
     # Top Section: Header & Gym Info
     if logo and os.path.exists(logo.lstrip("/")):
@@ -72,8 +91,8 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
     right_col = [
         Paragraph("<b>Invoice Details:</b>", header_style),
         Paragraph(f"<b>Invoice #:</b> {invoice_number}", normal_style),
-        Paragraph(f"<b>Date:</b> {payment.payment_date}", normal_style),
-        Paragraph(f"<b>Due Date:</b> {payment.due_date or payment.payment_date}", normal_style),
+        Paragraph(f"<b>Date:</b> {format_indian_date(payment.payment_date)}", normal_style),
+        Paragraph(f"<b>Due Date:</b> {format_indian_date(payment.due_date or payment.payment_date)}", normal_style),
         Paragraph(f"<b>Status:</b> {payment.payment_status}", normal_style)
     ]
     
@@ -98,24 +117,24 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
     data.append([
         desc, 
         payment.payment_method or 'Cash', 
-        f"{currency}{payment.amount:.2f}"
+        format_currency(payment.amount, currency)
     ])
     
     # Add Total Row
-    data.append(['', 'Total Paid:', f"{currency}{payment.amount:.2f}"])
+    data.append(['', 'Total Paid:', format_currency(payment.amount, currency)])
     
     t = Table(data, colWidths=[4 * inch, 1.5 * inch, 1.5 * inch])
     t.setStyle(TableStyle([
         # Header Row
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor(primary_color)),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTNAME', (0, 0), (-1, 0), font_name),
         ('BOTTOMPADDING', (0, 0), (-1, 0), 10),
         ('TOPPADDING', (0, 0), (-1, 0), 10),
         
         # Data Rows
         ('TEXTCOLOR', (0, 1), (-1, -1), colors.HexColor('#1f2937')),
-        ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+        ('FONTNAME', (0, 1), (-1, -1), font_name),
         ('BOTTOMPADDING', (0, 1), (-1, -1), 8),
         ('TOPPADDING', (0, 1), (-1, -1), 8),
         
@@ -126,7 +145,7 @@ def generate_invoice_pdf(payment: Payment, member: Member, branding: dict | None
         ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
         
         # Total Row styling
-        ('FONTNAME', (1, -1), (-1, -1), 'Helvetica-Bold'),
+        ('FONTNAME', (1, -1), (-1, -1), font_name),
         ('LINEABOVE', (1, -1), (-1, -1), 2, colors.HexColor('#d1d5db')),
     ]))
     elements.append(t)

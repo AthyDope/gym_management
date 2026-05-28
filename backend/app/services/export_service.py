@@ -1,6 +1,7 @@
 import pandas as pd
 from io import BytesIO
 from typing import List
+from app.finance.utils.currency import format_currency
 
 def create_excel_buffer(df: pd.DataFrame, sheet_name: str, column_mapping: dict = None, columns_to_keep: list = None) -> BytesIO:
     """
@@ -36,17 +37,19 @@ def export_members_to_excel(members_data: List[dict]) -> BytesIO:
 
 def export_payments_to_excel(payments_data: List[dict]) -> BytesIO:
     df = pd.DataFrame(payments_data)
+    if not df.empty and 'amount' in df.columns:
+        df['amount'] = df['amount'].apply(format_currency)
     mapping = {
         'invoice_number': 'Invoice #',
         'member_name': 'Member Name',
         'member_code': 'Member ID',
-        'amount': 'Amount',
+        'amount': 'Amount (INR)',
         'payment_method': 'Method',
         'payment_status': 'Status',
         'payment_date': 'Date',
         'package_name': 'Package'
     }
-    cols = ['Invoice #', 'Member Name', 'Member ID', 'Package', 'Amount', 'Method', 'Status', 'Date']
+    cols = ['Invoice #', 'Member Name', 'Member ID', 'Package', 'Amount (INR)', 'Method', 'Status', 'Date']
     return create_excel_buffer(df, 'Payments', mapping, cols)
 
 def export_attendance_to_excel(attendance_data: List[dict]) -> BytesIO:
@@ -64,10 +67,12 @@ def export_attendance_to_excel(attendance_data: List[dict]) -> BytesIO:
 
 def export_revenue_report_to_excel(revenue_data: List[dict]) -> BytesIO:
     df = pd.DataFrame(revenue_data)
+    if not df.empty and 'total_revenue' in df.columns:
+        df['total_revenue'] = df['total_revenue'].apply(format_currency)
     mapping = {
         'month': 'Month',
-        'total_revenue': 'Total Revenue ($)',
+        'total_revenue': 'Total Revenue (INR)',
         'payment_count': 'Payments Received'
     }
-    cols = ['Month', 'Total Revenue ($)', 'Payments Received']
+    cols = ['Month', 'Total Revenue (INR)', 'Payments Received']
     return create_excel_buffer(df, 'Revenue Report', mapping, cols)

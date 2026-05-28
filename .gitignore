@@ -18,6 +18,7 @@ frontend/dist/
 # Local databases and generated files
 *.db
 backend/*.db
+login.txt
 exports/
 invoices/
 uploads/

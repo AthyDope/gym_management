@@ -1,6 +1,7 @@
 import { BarChart3, Building2, CreditCard, LogOut } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationDropdown from '../components/notifications/NotificationDropdown';
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -33,8 +34,9 @@ export default function AdminLayout() {
       </aside>
 
       <main className="flex-1 min-w-0">
-        <div className="border-b border-border bg-card px-4 md:px-8 py-4 lg:hidden">
+        <div className="border-b border-border bg-card px-4 md:px-8 py-4 flex items-center justify-between">
           <h1 className="font-bold text-textPrimary">GymFlow Super Admin</h1>
+          <NotificationDropdown />
         </div>
         <div className="p-4 md:p-8">
           <Outlet />

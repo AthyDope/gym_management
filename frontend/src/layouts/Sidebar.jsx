@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, UserPlus, CreditCard,
   CalendarCheck, BarChart3, AlertTriangle, Zap,
-  FileText, Download, X, Settings
+  FileText, Download, X, Settings, ClipboardList, QrCode, PercentCircle, Brain
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +22,9 @@ const navGroups = [
       { name: 'All Members', path: '/members', icon: Users },
       { name: 'Add Member', path: '/add-member', icon: UserPlus },
       { name: 'Expiring Soon', path: '/expiring', icon: AlertTriangle, badge: 'warn' },
+      { name: 'Trial CRM', path: '/crm/trials', icon: ClipboardList },
+      { name: 'Conversion CRM', path: '/crm/conversions', icon: PercentCircle },
+      { name: 'CRM Intelligence', path: '/crm/intelligence', icon: Brain },
     ],
   },
   {
@@ -35,6 +38,7 @@ const navGroups = [
     label: 'Insights & Tools',
     items: [
       { name: 'Attendance', path: '/attendance', icon: CalendarCheck },
+      { name: 'Trial QR Attendance', path: '/attendance/trials', icon: QrCode },
       { name: 'Reports Dashboard', path: '/reports', icon: BarChart3 },
       { name: 'Download Center', path: '/downloads', icon: Download },
     ],
@@ -56,7 +60,7 @@ export default function Sidebar({ onClose }) {
     ...group,
     items: group.items.filter(item => {
       if (role === 'RECEPTIONIST') {
-        return !['/reports', '/downloads', '/settings/branding'].includes(item.path);
+        return !['/reports', '/downloads', '/settings/branding', '/crm/conversions'].includes(item.path);
       }
       return true;
     }),

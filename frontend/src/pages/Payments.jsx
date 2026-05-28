@@ -8,6 +8,7 @@ import TransactionTable from '../components/payments/TransactionTable';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { formatCurrency } from '../finance/currency';
 
 const getPaymentErrorMessage = (err) => {
   const detail = err.response?.data?.detail;
@@ -95,19 +96,19 @@ export default function Payments() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <StatCard 
           title="Total Collected" 
-          value={`$${summary.totalCollected.toFixed(2)}`} 
+          value={formatCurrency(summary.totalCollected)} 
           icon={<TrendingUp size={24} className="text-primary" />} 
           subtitle="All time revenue"
         />
         <StatCard 
           title="This Month" 
-          value={`$${summary.thisMonth.toFixed(2)}`} 
+          value={formatCurrency(summary.thisMonth)} 
           icon={<TrendingUp size={24} className="text-green-500" />} 
           subtitle="Current month revenue"
         />
         <StatCard 
           title="Pending Dues" 
-          value={`$${summary.pendingRevenue.toFixed(2)}`} 
+          value={formatCurrency(summary.pendingRevenue)} 
           icon={<AlertCircle size={24} className="text-orange-500" />} 
           subtitle="Unpaid invoices"
         />

@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
+import { formatCurrency } from '../finance/currency';
 
 export default function GymManagement() {
   const [gyms, setGyms] = useState([]);
@@ -94,7 +95,7 @@ export default function GymManagement() {
                   </td>
                   <td className="px-5 py-4 font-mono text-xs text-textSecondary">{gym.db_name}</td>
                   <td className="px-5 py-4 text-textSecondary">{gym.subscription_expiry || '-'}</td>
-                  <td className="px-5 py-4 font-semibold">${Number(gym.revenue_generated || 0).toFixed(2)}</td>
+                  <td className="px-5 py-4 font-semibold">{formatCurrency(gym.revenue_generated || 0)}</td>
                   <td className="px-5 py-4">
                     <span className="px-2.5 py-1 rounded-md bg-background border border-border text-xs">{gym.gym_status}</span>
                   </td>
@@ -132,7 +133,7 @@ function CreateGymModal({ onClose, onCreated }) {
     owner_email: '',
     owner_password: 'owner123',
     owner_phone: '',
-    monthly_price: 99,
+    monthly_price: 999,
     payment_method: 'UPI',
     subscription_start: today,
     subscription_expiry: nextMonth.toISOString().split('T')[0],
@@ -163,7 +164,7 @@ function CreateGymModal({ onClose, onCreated }) {
           <Input label="Owner Email" type="email" value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} required />
           <Input label="Owner Phone" value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} />
           <Input label="Owner Password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} required />
-          <Input label="Monthly Price" type="number" value={form.monthly_price} onChange={(e) => setForm({ ...form, monthly_price: e.target.value })} required />
+          <Input label="Monthly Price (INR)" type="number" value={form.monthly_price} onChange={(e) => setForm({ ...form, monthly_price: e.target.value })} required />
           <Input label="Start Date" type="date" value={form.subscription_start} onChange={(e) => setForm({ ...form, subscription_start: e.target.value })} required />
           <Input label="Expiry Date" type="date" value={form.subscription_expiry} onChange={(e) => setForm({ ...form, subscription_expiry: e.target.value })} required />
         </div>

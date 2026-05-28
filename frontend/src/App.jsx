@@ -25,6 +25,10 @@ import Unauthorized from './auth/Unauthorized';
 import ProtectedRoleRoute from './auth/ProtectedRoleRoute';
 import ReceptionistManagement from './gym/ReceptionistManagement';
 import BrandingSettings from './settings/BrandingSettings';
+import TrialMembers from './crm/trial-members/TrialMembers';
+import TrialAttendanceDashboard from './attendance/pages/TrialAttendanceDashboard';
+import TrialConversionDashboard from './crm/pages/TrialConversionDashboard';
+import CrmIntelligenceDashboard from './crm/intelligence/CrmIntelligenceDashboard';
 
 function App() {
   return (
@@ -52,6 +56,12 @@ function App() {
               <Route path="members/:id" element={<MemberDetails />} />
               <Route path="add-member" element={<AddMember />} />
               <Route path="expiring" element={<ExpiringMembers />} />
+              <Route path="crm/trials" element={<TrialMembers />} />
+              <Route path="crm/conversions" element={<ProtectedRoleRoute roles={['GYM_OWNER']} />}>
+                <Route index element={<TrialConversionDashboard />} />
+              </Route>
+              <Route path="crm/intelligence" element={<CrmIntelligenceDashboard />} />
+              <Route path="attendance/trials" element={<TrialAttendanceDashboard />} />
               <Route path="payments" element={<Payments />} />
               <Route path="invoices" element={<InvoiceManagement />} />
               <Route path="attendance" element={<Attendance />} />
